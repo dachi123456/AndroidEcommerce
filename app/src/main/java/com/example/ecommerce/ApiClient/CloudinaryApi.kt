@@ -17,9 +17,7 @@ interface CloudinaryApi {
     ): Response<CloudinaryResponse>
 }
 
-//data class CloudinaryResponse(
-//    val url: String
-//)
+
 data class CloudinaryResponse(
     val url: String?,        // http
     val secureUrl: String?  // https

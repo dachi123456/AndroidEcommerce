@@ -1,49 +1,46 @@
 package com.example.ecommerce.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.ecommerce.model.UserModel
+import com.example.ecommerce.repositories.AuthRepository
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val authRepository: AuthRepository
+)
+: ViewModel(){
+    val currentUser = authRepository.currentUser
+    fun logIn(email: String, password: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                authRepository.logIn(email, password, onResult)
+                onResult(true, null)
 
-class AuthViewModel : ViewModel(){
-    private val auth = Firebase.auth
-    private val firestore = Firebase.firestore
-    val currentUser = auth.currentUser
-    fun signUp(email: String, name:String,profileUrl:String = "", password: String, onResult:(Boolean, String?) -> Unit){
-        auth.createUserWithEmailAndPassword(email,password)
-            .addOnCompleteListener {
-                if(it.isSuccessful){
-                    val uniqueId = it.result.user?.uid
-                    val user = UserModel(email,name,uniqueId!!,profileUrl)
-                    firestore.collection("users").document(uniqueId)
-                        .set(user)
-                        .addOnCompleteListener {
-                            if(it.isSuccessful)
-                                onResult(true,null)
-                            else{
-                                onResult(false,"something went wrong")
-                            }
-                        }
-                }
-                else {
-                    onResult(false,it.exception?.localizedMessage)
-                }
+            } catch (e: Exception) {
+                onResult(false, e.localizedMessage ?: "something went wrong")
             }
+        }
     }
-    fun logIn(email: String,password: String,onResult: (Boolean, String?) -> Unit){
-        auth.signInWithEmailAndPassword(email,password)
-            .addOnCompleteListener {
-                if(it.isSuccessful){
-                    onResult(true,null)
-                }
-                else {
-                    onResult(false,it.exception?.localizedMessage ?: "something went wrong")
-                }
+    fun signUp(email: String, name:String,profileUrl:String = "", password: String, onResult:(Boolean, String?) -> Unit){
+        viewModelScope.launch {
+            try {
+                authRepository.signUp(email,name,profileUrl,password,onResult)
+                onResult(true,null)
+            }catch (e: Error){
+                onResult(false,e.localizedMessage ?: "something went wrong")
             }
+        }
     }
     fun signOut(){
-        auth.signOut()
+        authRepository.signOut()
     }
 }

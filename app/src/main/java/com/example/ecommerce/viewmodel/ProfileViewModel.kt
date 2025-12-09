@@ -1,7 +1,11 @@
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ecommerce.repositories.ProfileRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.scopes.ViewModelScoped
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -9,78 +13,41 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
+import javax.inject.Inject
 
-class ProfileViewModel : ViewModel() {
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    private val profileRepository: ProfileRepository
+) : ViewModel(){
 
-    private val firestore = FirebaseFirestore.getInstance()
+    private val _error = MutableStateFlow<String?>(null)
+    private val _profilePhoto = MutableStateFlow<String?>(null)
 
-
-    val cloudinary = createCloudinaryService("dcbqfh2lo")
     private var _profileUrl: MutableStateFlow<String?> = MutableStateFlow<String?>(null)
     val profileUrl: StateFlow<String?> = _profileUrl
-    fun uploadProfileImage(
-        userId: String,
-        filePath: String,
-        onResult: (Boolean, String?) -> Unit
-    ) {
-        viewModelScope.launch {
+    val profilePhoto = _profileUrl
+    fun uploadProfileImage(userId: String, filePath: String){
+        viewModelScope.launch{
             try {
                 val file = File(filePath)
 
-                // Convert file → RequestBody
-                val requestFile =
-                    file.asRequestBody("image/*".toMediaTypeOrNull())
+                val uploadedUrl = profileRepository.uploadProfileImage(userId, file.absolutePath)
 
-                // File part
-                val filePart = MultipartBody.Part.createFormData(
-                    "file",
-                    file.name,
-                    requestFile
-                )
-
-                // Upload preset part
-                val presetPart = MultipartBody.Part.createFormData(
-                    "upload_preset",
-                    "profile_images"
-                )
-
-                // Make API call
-                val response = cloudinary.uploadImage(filePart, presetPart)
-
-                if (response.isSuccessful) {
-                    val imageUrl = response.body()?.bestUrl
-
-                    if (!imageUrl.isNullOrEmpty()) {
-                        // Save to Firestore
-                        firestore.collection("users")
-                            .document(userId)
-                            .set(
-                                mapOf("profileUrl" to imageUrl),
-                                SetOptions.merge()
-                            )
-                            .addOnSuccessListener { onResult(true, imageUrl) }
-                            .addOnFailureListener { e -> onResult(false, e.message) }
-
-                    } else {
-                        onResult(false, "Cloudinary did not return a URL")
-                    }
-                } else {
-                    onResult(false, response.errorBody()?.string())
-                }
+                _profileUrl.value = uploadedUrl
+                _error.value = null
 
             } catch (e: Exception) {
-                onResult(false, e.message)
+                _error.value = "Upload failed: ${e.message}"
             }
         }
     }
-    fun getUserProfileImage(userId: String) {
-        firestore.collection("users")
-            .document(userId)
-            .get()
-            .addOnSuccessListener { snapshot ->
-                snapshot.getString("profileUrl")?.let {
-                    _profileUrl.value = it
-                }
-            }
+    fun getUserProfileImage(userId:String){
+        viewModelScope.launch {
+            try {
+                val res = profileRepository.getUserProfileImage(userId)
+                _profileUrl.value = res
+            } catch (e: Exception) {
+                _error.value = "Failed to load profile: ${e.message}"
+            }        }
     }
 }

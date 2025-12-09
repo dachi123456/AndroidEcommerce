@@ -18,11 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.ecommerce.viewmodel.AuthViewModel
 import com.example.ecommerce.viewmodel.ThemeViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 
 fun uriToFile(context: Context, uri: Uri): File {
@@ -35,15 +37,15 @@ fun uriToFile(context: Context, uri: Uri): File {
 @Composable
 fun ProfilePage(
     modifier: Modifier = Modifier,
-    authViewModel: AuthViewModel = viewModel(),
-    profileViewModel: ProfileViewModel = viewModel(),
+    authViewModel: AuthViewModel = hiltViewModel(),
+    profileViewModel: ProfileViewModel = hiltViewModel(),
     themeViewModel: ThemeViewModel,
     navController: NavController
 ) {
     val context = LocalContext.current
     val userId = authViewModel.currentUser?.uid
 
-    // collect Firestore profile URL
+
     val firestoreProfileUrl by profileViewModel.profileUrl.collectAsState()
 
     // imageUrl for newly uploaded photo
@@ -60,14 +62,7 @@ fun ProfilePage(
         uri?.let {
             val file = uriToFile(context, it)
             userId?.let { id ->
-                profileViewModel.uploadProfileImage(id, file.absolutePath) { success, url ->
-                    if (success && url != null) {
-                        uploadedImageUrl = url
-                        Toast.makeText(context, "Uploaded", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(context, "Upload failed", Toast.LENGTH_SHORT).show()
-                    }
-                }
+                profileViewModel.uploadProfileImage(id, file.absolutePath)
             }
         }
     }

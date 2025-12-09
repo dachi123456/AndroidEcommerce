@@ -3,7 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.gms.google.services)
-
+    id("kotlin-kapt")
+    id("com.google.dagger.hilt.android") version "2.48" apply false
 }
 
 android {
@@ -47,6 +48,14 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("com.google.dagger:hilt-android:2.48")
+    kapt("com.google.dagger:hilt-compiler:2.48") // kapt-ის გამოყენება კოდის გენერაციისთვის
+
+    // Compose-თან ინტეგრაცია (Hilt ViewModels-ისთვის)
+    implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
+
+    // Hilt-ის მხარდაჭერა AndroidX ViewModels-ისთვის
+    kapt("androidx.hilt:hilt-compiler:1.1.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
